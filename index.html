@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guess the Cricket Legend</title>
+<style>
+:root{--ink:#f4f1e6;--gold:#ffd54a;--panel:#0b1f14;--grass:#1f7a3a;--red:#c8102e;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:Georgia,"Times New Roman",serif;color:var(--ink);background:
+radial-gradient(ellipse 40% 30% at 15% 0%,rgba(255,250,210,.55),transparent 70%),
+radial-gradient(ellipse 40% 30% at 85% 0%,rgba(255,250,210,.55),transparent 70%),
+repeating-linear-gradient(90deg,#1b6e34 0 60px,#22853f 60px 120px),#14522a;background-attachment:fixed}
+.wrap{max-width:760px;margin:0 auto;padding:18px 14px 40px}
+h1{text-align:center;margin:8px 0 2px;font-size:clamp(1.6rem,5vw,2.4rem);letter-spacing:2px;text-transform:uppercase;text-shadow:0 3px 0 #0006}
+.sub{text-align:center;opacity:.85;margin-bottom:14px}
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:#06130c;border:3px solid #c9b037;border-radius:10px;padding:10px;font-family:"Courier New",monospace;text-align:center}
+.board div span{display:block;font-size:.7rem;color:#9fd3ad;letter-spacing:1px}
+.board b{font-size:1.6rem;color:var(--gold);text-shadow:0 0 8px #ffd54a88}
+.card{margin-top:16px;background:#0b1f14ee;border:2px solid #ffffff33;border-radius:14px;padding:18px}
+.clue{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;margin:8px 0;border-radius:8px;background:#ffffff12;border-left:5px solid var(--gold);animation:in .35s}
+.clue i{font-style:normal;font-weight:bold;color:var(--gold);min-width:2.4em}
+@keyframes in{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
+.row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+input{flex:1;min-width:180px;padding:12px;font-size:1rem;border-radius:8px;border:2px solid #c9b037;background:#fffdf0;color:#10261a;font-family:inherit}
+button{padding:12px 16px;font-size:1rem;font-family:inherit;border:0;border-radius:8px;cursor:pointer;font-weight:bold;color:#fff;background:var(--grass)}
+button.alt{background:#37474f}button.red{background:var(--red)}button:hover{filter:brightness(1.15)}
+.msg{min-height:1.6em;margin-top:12px;font-weight:bold;text-align:center}
+.ok{color:#7dff9a}.bad{color:#ff8a80}
+.ball{display:inline-block;width:.9em;height:.9em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff5a5a,#a00010);border:1px solid #fff5;vertical-align:-.1em;position:relative}
+.ball::after{content:"";position:absolute;left:10%;right:10%;top:45%;border-top:1px dashed #fff9}
+.pts{float:right;color:var(--gold);font-family:"Courier New",monospace}
+.end{text-align:center}.end h2{color:var(--gold)}
+.foot{text-align:center;opacity:.7;font-size:.8rem;margin-top:16px}
+#live{margin-top:12px}.lp{font-family:"Courier New",monospace;background:#06130c;border-left:4px solid #c9b037;padding:6px 10px;margin:4px 0;border-radius:6px;font-size:.9rem}.lp.me{border-left-color:#7dff9a;color:var(--gold)}
+</style></head><body><div class="wrap">
+<h1><span class="ball"></span> Guess the Cricket Legend 🏏</h1>
+<div class="sub">Floodlights on. Name the player from the clues – fewer clues, more runs!</div>
+<div class="board">
+<div><span>RUNS</span><b id="runs">0</b></div>
+<div><span>WICKETS</span><b id="wk">0/3</b></div>
+<div><span>STREAK</span><b id="st">0</b></div>
+<div><span>PLAYER</span><b id="pn">0/0</b></div></div>
+<div id="live"></div>
+<div class="card" id="card"></div>
+<div class="foot">Nicknames and small typos are accepted. Three misses and you’re out!</div>
+</div>
+<script>
+// Format: Name | accepted nicknames/short names (comma separated) | clue1 (hardest) | clue2 | clue3 | clue4 (easiest)
+const RAW=`Javagal Srinath|srinath,mysore express,javagal|Born in Mysore, Karnataka|Fast bowler nicknamed the Mysore Express|Played four World Cups for India|Spearheaded India’s pace attack through the 1990s
+Venkatesh Prasad|prasad,venky,venkatesh|Bowler from Bangalore|Master of the slower ball|Bowled Aamir Sohail after a famous exchange in the 1996 World Cup|Later served as India’s bowling coach and selector
+Mohammad Azharuddin|azharuddin,azhar,mohd azharuddin|Born in Hyderabad|Hit centuries in his first three Tests|Captained India for much of the 1990s|Famous for his silky wristwork
+Ajay Jadeja|jadeja,ajay|Debuted for India in 1992|Known for electric fielding|Smashed Waqar Younis in the 1996 World Cup quarter-final|Belongs to the Jamnagar royal family
+Robin Singh|robin,robin singh|Born in Trinidad|All-rounder in India’s ODI side of the late 90s|Superb fielder|Later a Mumbai Indians fielding coach
+VVS Laxman|laxman,vvs,very very special|Stylish right-hander from Hyderabad|Nicknamed Very Very Special|Scored 281 at Eden Gardens against Australia|Shared a famous 2001 partnership with Rahul Dravid
+Harbhajan Singh|harbhajan,bhajji,turbanator,bhajji singh|Off-spinner from Jalandhar|Nicknamed the Turbanator|Took India’s first Test hat-trick|Did it at Kolkata against Australia in 2001
+Gautam Gambhir|gambhir,gauti|Left-handed opener from Delhi|Captained KKR to two IPL titles|Top-scored in the 2007 T20 and 2011 World Cup finals|Later became India’s head coach
+Irfan Pathan|irfan,pathan,irfan pathan|Swing bowler from Vadodara|Took a hat-trick in the first over of a Test|Did it against Pakistan in Karachi, 2006|His elder brother Yusuf also played for India
+Ashish Nehra|nehra,ashu|Left-arm pacer from Delhi|Took 6/23 against England in the 2003 World Cup|Part of the 2011 World Cup squad|Retired in 2017 at his home ground, Feroz Shah Kotla
+Munaf Patel|munaf,patel,munna|Pacer from Ikhar village in Gujarat|Debuted for India in 2006|Won the 2011 World Cup|Also played IPL for Rajasthan Royals and Mumbai Indians
+S. Sreesanth|sreesanth,sree,shanthakumaran sreesanth|Fast bowler from Kerala|Known for fiery celebrations|Took the final catch in the 2007 T20 World Cup final|Caught Misbah-ul-Haq at short fine leg
+Dinesh Karthik|karthik,dk,dinesh|Wicketkeeper from Tamil Nadu|Played for several IPL franchises including RCB|Hit a last-ball six in the 2018 Nidahas Trophy final|Beat Bangladesh with that blow in Colombo
+Parthiv Patel|parthiv,patel|Wicketkeeper from Gujarat|Debuted for India as a teenager|Youngest Test wicketkeeper at 17|Left-handed opener-keeper who later played for Mumbai Indians
+Suresh Raina|raina,suresh,chinna thala|Left-hander from Uttar Pradesh|Called Mr. IPL|CSK’s Chinna Thala|Scored a Test century on debut at Colombo
+Murali Vijay|vijay,murali|Tall opener from Tamil Nadu|Played Tests for India from 2008 to 2018|Hit a hundred at the Gabba in 2014|Also a Chennai Super Kings regular
+Pragyan Ojha|ojha,pragyan|Left-arm spinner from Odisha|Played for Hyderabad domestically|Took 10 wickets in a Test in Mumbai|It was Sachin Tendulkar’s farewell Test
+Amit Mishra|mishra,amit|Leg-spinner from Delhi|Known for googly variations|Holds a record three IPL hat-tricks|Played for Delhi, Hyderabad and Lucknow in the IPL
+Shikhar Dhawan|dhawan,gabbar,shikhar|Left-handed opener from Delhi|Nicknamed Gabbar|Scored 187 on Test debut at Mohali|Won the Golden Bat at the 2013 Champions Trophy
+Ajinkya Rahane|rahane,ajinkya,jinks|Calm Mumbai batter|Test specialist, known for slip catching|Led India to the 2020-21 Boxing Day Test win in Melbourne|Stood in as captain while Kohli was away
+Cheteshwar Pujara|pujara,puji,cheteshwar|Saurashtra batter from Rajkot|Called the new Wall|Faced over 1,200 balls in the 2018-19 Australia series|Test number three for India for a decade
+KL Rahul|rahul,kl,kl rahul,lokesh rahul|Karnataka batter and wicketkeeper|Captained Lucknow Super Giants|Holds the fastest IPL fifty, off 14 balls|Opens the batting for India
+Rishabh Pant|pant,rishabh|Born in Roorkee, Uttarakhand|Fearless wicketkeeper-batter|Played the 89* at the Gabba in 2021|Famous for one-handed sixes and Delhi Capitals leadership
+Shreyas Iyer|shreyas,iyer|Mumbai middle-order batter|Led Delhi Capitals to the 2020 IPL final|Scored a hundred on Test debut in Kanpur|Captained KKR to the 2024 IPL title
+Ravindra Jadeja|jadeja,jaddu,sir jadeja,ravindra|Left-arm spinner from Saurashtra|Called Sir by fans|Superb fielder and all-rounder|Celebrates fifties by swirling his bat like a sword
+Bhuvneshwar Kumar|bhuvi,bhuvneshwar,bhuvneshwar kumar|Swing bowler from Meerut|Won the IPL Purple Cap twice|Represented Sunrisers Hyderabad for years|Known as Bhuvi
+Mohammed Shami|shami,mohd shami,mohammad shami|Pacer from Amroha, Uttar Pradesh|Played for Bengal domestically|Led the wicket charts at the 2023 World Cup|Took 7/57 in the semi-final against New Zealand
+Ishant Sharma|ishant,lambu,sharma|Very tall fast bowler from Delhi|Nicknamed Lambu|Played over 100 Tests|Took 7/74 at Lord’s in 2014
+Umesh Yadav|umesh,yadav|Fast bowler from Nagpur|Son of a coal miner|Represented Vidarbha|Played IPL for KKR and Delhi
+Yuzvendra Chahal|chahal,yuzi,yuzvendra|Former chess player from Haryana|Leg-spinner|Became the IPL’s leading wicket-taker|Played for RCB and Rajasthan Royals
+Kuldeep Yadav|kuldeep,kuldeep yadav|Bowler from Kanpur|Left-arm wrist spinner|Took an ODI hat-trick against Australia in 2017|Chinaman bowler who plays for Delhi Capitals
+Axar Patel|axar,bapu,patel|Left-arm spinner from Gujarat|Nicknamed Bapu|Starred in the 2021 Test series against England|Delhi Capitals all-rounder
+Sanju Samson|sanju,samson|Wicketkeeper from Kerala|Captained Rajasthan Royals|Hit T20I hundreds in 2024|Known for graceful strokeplay
+Ishan Kishan|ishan,kishan|Left-handed keeper from Jharkhand|Played for Mumbai Indians|Scored the fastest ODI double century|Did it against Bangladesh in 2022
+Ruturaj Gaikwad|ruturaj,gaikwad,ruts|Batter from Pune|Hit seven sixes in an over in domestic cricket|Won the IPL Orange Cap|Captains Chennai Super Kings
+Rinku Singh|rinku,rinku singh|Left-hander from Aligarh|Father delivered gas cylinders|Hit five sixes in the final over for KKR|Did it against Gujarat Titans bowler Yash Dayal
+Yashasvi Jaiswal|jaiswal,yashasvi,yashasvi jaiswal|Left-handed opener from Mumbai|Born in Bhadohi, Uttar Pradesh|Scored a century on Test debut in Dominica|Hit double hundreds against England in 2024
+Arshdeep Singh|arshdeep,arshdeep singh|Left-arm pacer from Punjab|Death-overs specialist|Played for Punjab Kings|Joint leading wicket-taker at the 2024 T20 World Cup
+Mohammed Siraj|siraj,miyan,mohd siraj|Pacer from Hyderabad|Son of an auto driver|Took five wickets at the Gabba in 2021|Took 6 wickets in an Asia Cup final spell at Colombo
+Tilak Varma|tilak,varma|Left-hander from Hyderabad|Plays for Mumbai Indians|Debuted for India in 2023|Hit back-to-back T20I hundreds against South Africa
+Abhishek Sharma|abhishek,abhishek sharma|Left-handed opener from Punjab|Plays for Sunrisers Hyderabad|Student of Yuvraj Singh|Hit 135 against England at Wankhede in 2025
+Glenn McGrath|mcgrath,pigeon,glenn|Australian fast bowler|Nicknamed Pigeon|Relentless line and length|Took 563 Test wickets
+Adam Gilchrist|gilchrist,gilly,adam gilchrist|Australian wicketkeeper|Left-handed opener|Scored 149 in the 2007 World Cup final|Famous for walking and for squash-ball-in-glove batting
+Brett Lee|brett lee,lee,binga|Australian fast bowler|Nicknamed Binga|Clocked 161.1 km/h in 2005|Also a guitarist and singer
+Mitchell Starc|starc,mitch starc|Left-arm Australian fast bowler|Toe-crushing yorkers|Player of the tournament at the 2015 World Cup|Became IPL’s most expensive buy in 2024 at KKR
+Pat Cummins|cummins,pat,patrick cummins|Australian pacer|Captained Australia in Tests|Won the 2023 World Cup and the WTC final|Leads Sunrisers Hyderabad
+Steve Smith|smith,steve,smudge,steven smith|Australian right-hander|Began as a leg-spinner|Fidgety stance and huge Ashes totals|Averages over 55 in Tests
+David Warner|warner,davey,david warner|Australian left-handed opener|Played for Sunrisers Hyderabad|Scored 335* against Pakistan at Adelaide|Famous for his reverse-ramp shots
+Muttiah Muralitharan|muralitharan,murali,muttiah|Sri Lankan off-spinner|Bowled with a wrist-twisting, quirky action|Took 800 Test wickets|Retired as the leading wicket-taker in Tests
+Kumar Sangakkara|sangakkara,sanga,kumar|Sri Lankan wicketkeeper-batter|Trained as a lawyer|Scored four straight ODI hundreds at the 2015 World Cup|Gave a famous MCC Spirit of Cricket lecture
+Mahela Jayawardene|jayawardene,mahela|Sri Lankan elegant right-hander|Made 374 at the SSC against South Africa|Scored 103* in the 2011 World Cup final|Mumbai Indians head coach later
+Sanath Jayasuriya|jayasuriya,sanath|Sri Lankan left-handed opener|Also bowled left-arm spin|Player of the 1996 World Cup|Revolutionised ODI opening with aggressive hitting
+Jacques Kallis|kallis,jacques|South African all-rounder|Scored over 13,000 Test runs|Took over 290 Test wickets|Played for KKR in the IPL
+Shaun Pollock|pollock,shaun|South African fast bowler|Son of a Test pacer|Took 421 Test wickets|Played alongside Allan Donald in the 1990s
+Graeme Smith|smith,graeme,graeme smith|South African left-handed opener|Became captain at 22|Captained in more than 100 Tests|Led South Africa’s record 414 chase at Perth
+Faf du Plessis|faf,du plessis,duplessis|South African right-hander|Famous for spectacular diving catches|Captained South Africa and RCB|Played for Chennai Super Kings
+Quinton de Kock|de kock,qdk,quinton|South African left-handed wicketkeeper|Retired from Tests in 2021|Scored four hundreds at the 2023 World Cup|Plays for Lucknow in the IPL
+Wasim Akram|wasim,akram,sultan of swing|Pakistani left-arm pacer|Nicknamed the Sultan of Swing|Master of reverse swing|Player of the match in the 1992 World Cup final
+Waqar Younis|waqar,younis,burewala express|Pakistani fast bowler|Born in Burewala|Famed for toe-crushing yorkers|Partner of Wasim Akram in the 90s
+Shoaib Akhtar|shoaib,akhtar,rawalpindi express|Pakistani fast bowler|Nicknamed Rawalpindi Express|Bowled 161.3 km/h in 2003|Famous for running in with long hair
+Shahid Afridi|afridi,boom boom,lala,shahid|Pakistani all-rounder|Leg-spinner and big hitter|Hit a 37-ball ODI century in only his second match|Nicknamed Boom Boom
+Babar Azam|babar,azam|Pakistani right-hander from Lahore|Compared often to Virat Kohli|Captained Pakistan in all formats|Rose to the top of the ODI rankings
+Brendon McCullum|mccullum,baz,brendon|New Zealand wicketkeeper-batter|Captained NZ to the 2015 World Cup final|Scored 158* in the first IPL match for KKR|Inspired England’s Bazball approach
+Trent Boult|boult,trent|New Zealand left-arm swing bowler|Played for Mumbai Indians and Rajasthan Royals|Part of the 2015 and 2019 World Cup finalists|Opens the bowling with early swing
+Jos Buttler|buttler,jos,jos buttler|England wicketkeeper-batter|Plays for Rajasthan Royals|Scored four hundreds in IPL 2022|Captained England to the 2022 T20 World Cup
+Joe Root|root,joe,joe root|England right-hander from Yorkshire|Part of the Fab Four|Scored over 12,000 Test runs|England’s leading Test run-scorer
+James Anderson|anderson,jimmy,james anderson|England swing bowler from Lancashire|Known as Jimmy|Took over 700 Test wickets|Retired from Tests at Lord’s in 2024
+Sunil Narine|narine,sunil|West Indian mystery spinner from Trinidad|Plays for Kolkata Knight Riders|Opens the batting in T20 leagues|Won IPL MVP awards for KKR
+Andre Russell|russell,dre russ,andre,andre russell|Jamaican all-rounder|Nicknamed Dre Russ|Muscular big-hitter for KKR|Hits towering sixes late in innings
+Nicholas Pooran|pooran,nicholas,nicholas pooran|Trinidad wicketkeeper-batter|Left-hander|Played for Lucknow Super Giants|Hit over 100 T20I sixes in a calendar year`;
+const PLAYERS=RAW.split("\n").map(l=>{const p=l.split("|");return{name:p[0],nick:p[1].split(","),clues:p.slice(2,6)}});
+const norm=s=>s.toLowerCase().replace(/[^a-z0-9 ]/g,"").replace(/\s+/g," ").trim();
+function lev(a,b){const m=[...Array(a.length+1)].map((_,i)=>[i]);for(let j=1;j<=b.length;j++)m[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]==b[j-1]?0:1));return m[a.length][b.length]}
+function matches(g,p){g=norm(g);if(g.length<2)return false;
+return [p.name,...p.nick].map(norm).some(t=>g===t||(t.length>=4&&lev(g,t)<=(t.length>7?2:1)))}
+let deck,idx,runs,wk,streak,clue,cur,done;
+const $=id=>document.getElementById(id);
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function start(){deck=SEED?sshuffle(PLAYERS.slice(),SEED):shuffle(PLAYERS.slice());idx=-1;runs=0;wk=0;streak=0;next()}
+function hud(){push();$("runs").textContent=runs;$("wk").textContent=wk+"/3";$("st").textContent=streak;$("pn").textContent=Math.max(idx+1,0)+"/"+deck.length}
+function next(){idx++;if(wk>=3||idx>=deck.length)return over();cur=deck[idx];clue=1;done=false;hud();render("")}
+function render(msg,cls){
+const pts=[0,6,4,2,1][clue];
+$("card").innerHTML=`<div>Clue ${clue} of 4 <span class="pts">${done?"":pts+" runs available"}</span></div>`+
+cur.clues.slice(0,clue).map((c,i)=>`<div class="clue"><i>#${i+1}</i><div>${c}</div></div>`).join("")+
+(done?`<div class="msg ${cls}">${msg}</div><div class="row"><button id="nx">Next batter ▶</button></div>`:
+`<div class="row"><input id="g" placeholder="Type the player’s name…" autocomplete="off" autofocus>
+<button id="go">Guess 🏏</button></div>
+<div class="row"><button class="alt" id="hint"${clue>=4?" disabled":""}>Next clue</button><button class="red" id="skip">Give up</button></div>
+<div class="msg ${cls}">${msg}</div>`);
+if(done)$("nx").onclick=next;else{const g=$("g");g.focus();g.onkeydown=e=>{if(e.key==="Enter")guess()};
+$("go").onclick=guess;$("hint").onclick=()=>{if(clue<4){clue++;render("")}};$("skip").onclick=()=>miss("Out! It was <b>"+cur.name+"</b>.")}}
+function guess(){const v=$("g").value;if(matches(v,cur)){const p=[0,6,4,2,1][clue];runs+=p;streak++;if(streak>=3)runs+=2;done=true;hud();
+render("Boundary! 🎉 "+cur.name+" — +"+p+" runs"+(streak>=3?" (+2 streak bonus)":""),"ok")}
+else{$("g").value="";$("g").focus();const m=document.querySelector(".msg");m.className="msg bad";m.textContent="Not quite — try again or use another clue."}}
+function miss(t){wk++;streak=0;done=true;hud();render(t+" ("+wk+"/3 wickets)","bad")}
+function over(){hud();const best=Math.max((()=>{try{return +localStorage.getItem("gcl")||0}catch(e){return 0}})(),runs);try{localStorage.setItem("gcl",best)}catch(e){}
+$("card").innerHTML=`<div class="end"><h2>${wk>=3?"All out!":"Innings complete!"}</h2><p>You scored <b>${runs}</b> runs.</p><p>Best: ${best}</p><div class="row" style="justify-content:center"><button id="rs">Play again</button></div></div>`;$("rs").onclick=start}
+let SEED=null,room=null,NAME="Player";
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function sshuffle(a,s){let x=s||1;const r=()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296};for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function push(){if(!room)return;const fin=(wk>=3||idx>=deck.length)?1:0;room.presence({n:NAME,r:runs,w:wk,i:Math.max(idx+1,0),d:fin}).catch(()=>{})}
+function liveBoard(ps){const L=$("live");L.textContent="";if(!room)return;
+ps.filter(p=>p.kind==="viewer"&&p.presence&&p.presence.n).sort((x,y)=>(y.presence.r|0)-(x.presence.r|0)).forEach(p=>{const q=p.presence,d=document.createElement("div");d.className="lp"+(p.isMe?" me":"");
+d.textContent=(p.isMe?"★ ":"")+String(q.n).slice(0,14)+(p.isMe?" (you)":"")+" — "+(q.r|0)+" runs · "+(q.w|0)+"/3 out · #"+(q.i|0)+(q.d?" · finished":"");L.appendChild(d)})}
+function menu(){$("card").innerHTML=`<h2 style="margin-top:0">Choose your innings</h2><div class="row"><input id="nm" maxlength="14" placeholder="Your name"><input id="rc" maxlength="12" placeholder="Room code (e.g. MCG7)"></div><div class="row"><button id="mp">Join / create room 🏟️</button><button class="alt" id="solo">Play solo</button></div><div class="msg" id="mm"></div><div class="foot">Everyone who enters the same room code gets the same players in the same order, with a live scoreboard.</div>`;
+$("solo").onclick=()=>{SEED=null;start()};$("mp").onclick=joinRoom}
+async function joinRoom(){const code=$("rc").value.toLowerCase().replace(/[^a-z0-9]/g,"");NAME=$("nm").value.trim()||"Player";
+if(code.length<3){$("mm").textContent="Enter a room code of 3+ letters or numbers (same on every device).";return}
+$("mm").textContent="Connecting…";
+try{const R=window.claude&&await claude.use("room");if(!R)throw 0;room=await R.join("cricket-"+code)}catch(e){room=null;$("mm").textContent="Live rooms aren’t available here. Open the page signed in to claude.ai, or play solo.";return}
+SEED=hash(code);room.onPeers(c=>liveBoard(c.peers));start()}
+menu();
+</script></body></html>
